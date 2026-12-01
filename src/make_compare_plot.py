@@ -17,8 +17,9 @@ methods = ["Zero\n(no model)", "Physics-only", "Pure learned\n(no physics)", "Hy
 rmses = [float(r["rmse_zero"]), float(r["rmse_physics_only"]), float(r["rmse_pure_learned"]), float(r["rmse_hybrid"])]
 colors = ["#B0B0B0", "#4C78A8", "#F58518", "#54A24B"]
 bars = axes[0].bar(methods, rmses, color=colors)
+axes[0].tick_params(axis="x", labelsize=8.5)
 axes[0].set_ylabel("Held-out RMSE (N·m)")
-axes[0].set_title("External torque estimation error\n(4 held-out test episodes)")
+axes[0].set_title(f"External torque estimation error\n({int(r['n_test_episodes'])} held-out test episodes)")
 axes[0].grid(alpha=0.25, axis="y")
 for b, v in zip(bars, rmses):
     axes[0].text(b.get_x() + b.get_width() / 2, v + 0.3, f"{v:.2f}", ha="center", fontsize=9)

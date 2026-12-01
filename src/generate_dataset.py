@@ -9,6 +9,7 @@ Episodes are generated with different random seeds and slightly
 different scripted motions so that held-out episodes are a genuine
 generalization test, not just held-out timesteps from one trajectory.
 """
+import argparse
 import os
 
 import mujoco_robosuite_patch  # noqa: F401
@@ -99,6 +100,11 @@ def physics_baseline(ep):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--n-episodes", type=int, default=40)
+    parser.add_argument("--out", default="dataset.npz", help="filename inside data/")
+    args = parser.parse_args()
+
     env = robosuite.make(
         env_name="Lift",
         robots="Panda",
@@ -108,7 +114,7 @@ def main():
         control_freq=CONTROL_FREQ,
     )
 
-    n_episodes = 16
+    n_episodes = args.n_episodes
     episodes = []
     for ep_idx in range(n_episodes):
         ep = run_episode(env, seed=ep_idx, n_steps=300)
@@ -123,7 +129,7 @@ def main():
     env.close()
 
     np.savez(
-        os.path.join(DATA_DIR, "dataset.npz"),
+        os.path.join(DATA_DIR, args.out),
         **{f"ep{ep['episode_id']}_qpos": ep["qpos"] for ep in episodes},
         **{f"ep{ep['episode_id']}_qvel": ep["qvel"] for ep in episodes},
         **{f"ep{ep['episode_id']}_qacc_hat": ep["qacc_hat"] for ep in episodes},
@@ -132,7 +138,7 @@ def main():
         **{f"ep{ep['episode_id']}_tau_external_true": ep["tau_external_true"] for ep in episodes},
         n_episodes=n_episodes,
     )
-    print(f"\nSaved dataset.npz with {n_episodes} episodes x {len(episodes[0]['qvel'])} steps")
+    print(f"\nSaved {args.out} with {n_episodes} episodes x {len(episodes[0]['qvel'])} steps")
 
 
 if __name__ == "__main__":
