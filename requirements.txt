@@ -1,0 +1,14 @@
+mujoco==3.15.0
+robosuite==1.5.2
+numpy==1.26.4
+scipy
+scikit-learn
+matplotlib
+
+# Optional: Pinocchio, an alternative rigid-body dynamics library, to
+# decouple the physics baseline from MuJoCo's own mj_fullM/mj_rne:
+#   pip install pin
+#
+# Also optional: swap scikit-learn's MLPRegressor for a small PyTorch
+# network for GPU use and more architecture control:
+#   pip install torch
