@@ -26,8 +26,20 @@ SCRIPT = dict(
     explore_scale=(0.25, 0.5),  # then uniform random actions in +/- scale
 )
 
+# --- Estimators ---------------------------------------------------------
+# Joint acceleration is finite-differenced from velocity. "backward" is
+# causal (usable in real time); "central" looks one step (20 ms) ahead.
+ACC_DIFF = "backward"
+# Momentum-observer gain K (1/s) is picked from this grid by RMSE on the
+# training episodes. K * dt must stay below 1 at 50 Hz (dt = 0.02 s).
+OBSERVER_GAINS = [2.5, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
+
 # --- Models -------------------------------------------------------------
 TRAIN_SEEDS = [0, 1, 2, 3, 4]
+# Learned models: "pure" predicts contact torque directly; "hybrid" and
+# "observer_hybrid" predict the residual of the physics-only estimate
+# and of the momentum observer, respectively.
+LEARNED = ["pure", "hybrid", "observer_hybrid"]
 MLP = dict(
     hidden_layer_sizes=(64, 64),
     activation="relu",

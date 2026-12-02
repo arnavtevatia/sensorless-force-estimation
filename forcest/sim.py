@@ -68,10 +68,35 @@ def scripted_action(t, script):
     return a
 
 
+def _record_substeps(env, buf):
+    """Hook the simulator so every physics substep (10 per 20 ms control
+    step) appends its motor torque, bias force and contact torque to buf.
+    robosuite steps with step1/step2 ("lite physics") or with step."""
+    sim = env.sim
+    for name in ("step", "step2"):
+        orig = getattr(sim, name)
+
+        def wrapped(*args, _orig=orig, **kwargs):
+            _orig(*args, **kwargs)
+            m, d = sim.model._model, sim.data._data
+            buf.append((d.qfrc_actuator[: config.N_ARM].copy(), d.qfrc_bias[: config.N_ARM].copy(), contact_joint_torque(m, d)))
+
+        setattr(sim, name, wrapped)
+
+
 def run_episode(env, seed, on_step=None):
     """Roll out one scripted episode and log what a real robot could
     measure (joint position, velocity, motor torque), the rigid-body
     model terms, and the ground-truth contact torque on each joint.
+
+    The controller recomputes motor torque at every 2 ms physics substep,
+    so torque varies a lot within one 20 ms control step. Motor torque,
+    bias force and contact torque are therefore averaged over the step's
+    substeps, as a fast (500 Hz) sensor averaged down to the 50 Hz
+    estimator rate would report them. Joint position and velocity are
+    sampled at the end of the step. A single end-of-step snapshot of
+    torque does not line up in time with the velocity difference over
+    the step, which roughly doubles the physics model's error.
 
     on_step(env, t), if given, is called after every control step
     (render.py uses it to grab frames).
@@ -85,22 +110,27 @@ def run_episode(env, seed, on_step=None):
     env.placement_initializer.rng = env.rng  # holds its own reference
     np.random.seed(seed)
     env.reset()
+    substeps = []
+    _record_substeps(env, substeps)  # after reset: robosuite rebuilds the sim on reset
     assert env.action_dim == 7
     n = config.N_ARM
     log = {k: [] for k in ["qpos", "qvel", "tau_actuator", "tau_bias", "mass", "tau_contact"]}
     cube_xy = np.array(env.sim.data.body_xpos[env.cube_body_id][:2])
 
     for t in range(config.EPISODE_STEPS):
+        substeps.clear()
         env.step(scripted_action(t, script))
+        assert len(substeps) == round(env.control_timestep / env.model_timestep)
+        tau_act, tau_bias, tau_contact = (np.mean(x, axis=0) for x in zip(*substeps))
         m, d = env.sim.model._model, env.sim.data._data
         M = np.zeros((m.nv, m.nv))
         mujoco.mj_fullM(m, d, M)
         log["qpos"].append(d.qpos[:n].copy())
         log["qvel"].append(d.qvel[:n].copy())
-        log["tau_actuator"].append(d.qfrc_actuator[:n].copy())
-        log["tau_bias"].append(d.qfrc_bias[:n].copy())
+        log["tau_actuator"].append(tau_act)
+        log["tau_bias"].append(tau_bias)
         log["mass"].append(M[:n, :n])
-        log["tau_contact"].append(contact_joint_torque(m, d))
+        log["tau_contact"].append(tau_contact)
         if on_step is not None:
             on_step(env, t)
 

@@ -1,25 +1,35 @@
 {
   "threshold_nm": 5.0,
   "steps_per_category": {
-    "contact transition": 296,
-    "sustained contact": 909,
-    "free motion": 1795
+    "contact transition": 288,
+    "sustained contact": 937,
+    "free motion": 1775
   },
   "methods": {
     "physics": {
-      "contact transition": 250.0,
-      "sustained contact": 743.0,
-      "free motion": 1212.0
+      "contact transition": 11.0,
+      "sustained contact": 746.0,
+      "free motion": 3.0
+    },
+    "observer": {
+      "contact transition": 26.0,
+      "sustained contact": 747.0,
+      "free motion": 3.0
     },
     "pure": {
-      "contact transition": 93.0,
-      "sustained contact": 76.2,
-      "free motion": 110.6
+      "contact transition": 14.6,
+      "sustained contact": 1.0,
+      "free motion": 1.2
     },
     "hybrid": {
-      "contact transition": 60.6,
-      "sustained contact": 9.8,
-      "free motion": 63.4
+      "contact transition": 0.0,
+      "sustained contact": 0.0,
+      "free motion": 1.2
+    },
+    "observer_hybrid": {
+      "contact transition": 1.6,
+      "sustained contact": 0.0,
+      "free motion": 3.0
     }
   }
 }

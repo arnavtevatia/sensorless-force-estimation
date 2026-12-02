@@ -14,21 +14,42 @@ import numpy as np
 
 import config
 from forcest import data
-from forcest.models import Estimator, physics_estimate, rmse
+from forcest.models import Estimator, observer_estimate, physics_estimate, rmse
 
-METHODS = ["zero", "physics", "pure", "hybrid"]
-LABELS = {"zero": "Zero", "physics": "Physics-only", "pure": "Pure learned", "hybrid": "Hybrid"}
-COLORS = {"zero": "#B0B0B0", "physics": "#4C78A8", "pure": "#F58518", "hybrid": "#54A24B"}
+METHODS = ["zero", "physics", "observer"] + config.LEARNED
+MODEL_BASED = ["physics", "observer"]
+LABELS = {
+    "zero": "Zero",
+    "physics": "Physics-only",
+    "observer": "Momentum observer",
+    "pure": "Pure learned",
+    "hybrid": "Physics + residual",
+    "observer_hybrid": "Observer + residual",
+}
+COLORS = {
+    "zero": "#B0B0B0",
+    "physics": "#4C78A8",
+    "observer": "#72B7B2",
+    "pure": "#F58518",
+    "hybrid": "#54A24B",
+    "observer_hybrid": "#B279A2",
+}
+
+
+def observer_gain():
+    return json.loads((config.CHECKPOINT_DIR / "observer_gain.json").read_text())["gain"]
 
 
 def predictions(test):
-    """{method: [per-seed list of per-episode predictions]}. Zero and
-    physics-only have no learned part, so they have a single 'seed'."""
+    """{method: [per-seed list of per-episode predictions]}. The zero and
+    model-based estimators have no learned part, so they have a single 'seed'."""
+    gain = observer_gain()
     preds = {
         "zero": [[np.zeros_like(ep["tau_contact"]) for ep in test]],
         "physics": [[physics_estimate(ep) for ep in test]],
+        "observer": [[observer_estimate(ep, gain) for ep in test]],
     }
-    for kind in ("pure", "hybrid"):
+    for kind in config.LEARNED:
         preds[kind] = []
         for seed in config.TRAIN_SEEDS:
             est = Estimator.load(config.CHECKPOINT_DIR / f"{kind}_seed{seed}.joblib")
@@ -55,6 +76,8 @@ def main():
 
     # --- Headline metrics: mean +/- std over training seeds -----------
     metrics = {
+        "acceleration_difference": config.ACC_DIFF,
+        "observer_gain": observer_gain(),
         "n_test_episodes": len(test),
         "n_test_steps": int(len(y)),
         "seeds": config.TRAIN_SEEDS,
@@ -70,16 +93,16 @@ def main():
             "rmse_contact_steps_std": float(np.std(contact_rmse)),
             "rmse_per_seed": all_rmse,
         }
-    phys = metrics["methods"]["physics"]["rmse_mean"]
-    for m in ("pure", "hybrid"):
-        metrics["methods"][m]["reduction_vs_physics"] = 1 - metrics["methods"][m]["rmse_mean"] / phys
+    for m in config.LEARNED:
+        for ref in MODEL_BASED:
+            metrics["methods"][m][f"reduction_vs_{ref}"] = 1 - metrics["methods"][m]["rmse_mean"] / metrics["methods"][ref]["rmse_mean"]
 
     config.RESULTS_DIR.mkdir(exist_ok=True)
     (config.RESULTS_DIR / "metrics.json").write_text(json.dumps(metrics, indent=2))
     print(f"Held-out RMSE (N*m), {len(test)} test episodes, {len(config.TRAIN_SEEDS)} seeds:")
     for m in METHODS:
         r = metrics["methods"][m]
-        print(f"  {LABELS[m]:13s} all steps {r['rmse_mean']:6.3f} +/- {r['rmse_std']:.3f}   contact steps {r['rmse_contact_steps_mean']:6.3f} +/- {r['rmse_contact_steps_std']:.3f}")
+        print(f"  {LABELS[m]:19s} all steps {r['rmse_mean']:6.3f} +/- {r['rmse_std']:.3f}   contact steps {r['rmse_contact_steps_mean']:6.3f} +/- {r['rmse_contact_steps_std']:.3f}")
 
     # --- Per-episode RMSE (seed-averaged) ------------------------------
     with open(config.RESULTS_DIR / "per_episode.csv", "w", newline="") as f:
@@ -93,7 +116,7 @@ def main():
     cats = np.concatenate([step_categories(ep) for ep in test])
     names = ["contact transition", "sustained contact", "free motion"]
     failures = {"threshold_nm": config.FAIL_THRESHOLD_NM, "steps_per_category": {c: int((cats == c).sum()) for c in names}, "methods": {}}
-    for m in ("physics", "pure", "hybrid"):
+    for m in METHODS[1:]:
         per_seed = []
         for p in preds[m]:
             bad = np.abs(np.concatenate(p) - y).max(axis=1) > config.FAIL_THRESHOLD_NM
@@ -101,12 +124,12 @@ def main():
         failures["methods"][m] = {c: float(np.mean([s[c] for s in per_seed])) for c in names}
     (config.RESULTS_DIR / "failure_analysis.json").write_text(json.dumps(failures, indent=2))
     print(f"\nSteps with error > {config.FAIL_THRESHOLD_NM} N*m on any joint (mean over seeds):")
-    print(f"  {'':13s} " + "  ".join(f"{c} (/{failures['steps_per_category'][c]})" for c in names))
-    for m in ("physics", "pure", "hybrid"):
-        print(f"  {LABELS[m]:13s} " + "  ".join(f"{failures['methods'][m][c]:>{len(c) + 7}.1f}" for c in names))
+    print(f"  {'':19s} " + "  ".join(f"{c} (/{failures['steps_per_category'][c]})" for c in names))
+    for m in METHODS[1:]:
+        print(f"  {LABELS[m]:19s} " + "  ".join(f"{failures['methods'][m][c]:>{len(c) + 7}.1f}" for c in names))
 
     # --- Plot ----------------------------------------------------------
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), gridspec_kw={"width_ratios": [1, 1.5]})
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.4), gridspec_kw={"width_ratios": [1.2, 1.5]})
     ax = axes[0]
     means = [metrics["methods"][m]["rmse_mean"] for m in METHODS]
     stds = [metrics["methods"][m]["rmse_std"] for m in METHODS]
@@ -115,7 +138,8 @@ def main():
         ax.text(b.get_x() + b.get_width() / 2, v, f"{v:.2f}", ha="center", va="bottom", fontsize=9)
     ax.set_ylabel("Held-out RMSE (N·m)")
     ax.set_title(f"{len(test)} held-out episodes, mean ± std over {len(config.TRAIN_SEEDS)} seeds", fontsize=10)
-    ax.tick_params(axis="x", labelsize=9)
+    ax.set_xticks(range(len(METHODS)), [LABELS[m].replace(" + ", "\n+ ").replace("Momentum ", "Momentum\n") for m in METHODS])
+    ax.tick_params(axis="x", labelsize=8)
     ax.grid(alpha=0.25, axis="y")
 
     ax = axes[1]
@@ -124,7 +148,7 @@ def main():
     j = int(np.abs(ep["tau_contact"]).max(axis=0).argmax())
     t = np.arange(config.EPISODE_STEPS) / config.ENV["control_freq"]
     ax.plot(t, ep["tau_contact"][:, j], color="black", lw=1.8, label="Ground truth")
-    for m in ("physics", "hybrid"):
+    for m in ("observer", "observer_hybrid"):
         ax.plot(t, preds[m][0][k][:, j], color=COLORS[m], lw=1.0, alpha=0.85, label=LABELS[m])
     ax.set_xlabel("Time (s)")
     ax.set_ylabel(f"Joint {j + 1} contact torque (N·m)")
