@@ -1,14 +1,9 @@
+# Python 3.12 (numpy 1.26.4, required by robosuite 1.5.2, has no 3.13+ wheels)
 mujoco==3.15.0
 robosuite==1.5.2
 numpy==1.26.4
-scipy
-scikit-learn
-matplotlib
-
-# Optional: Pinocchio, an alternative rigid-body dynamics library, to
-# decouple the physics baseline from MuJoCo's own mj_fullM/mj_rne:
-#   pip install pin
-#
-# Also optional: swap scikit-learn's MLPRegressor for a small PyTorch
-# network for GPU use and more architecture control:
-#   pip install torch
+scipy==1.17.1
+scikit-learn==1.9.1
+joblib==1.6.0
+matplotlib==3.11.2
+pillow==12.3.0

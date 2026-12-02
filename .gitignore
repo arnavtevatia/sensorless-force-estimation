@@ -3,10 +3,4 @@ __pycache__/
 .venv/
 venv/
 *.egg-info/
-
-# Datasets are committed on purpose: MuJoCo contact simulation is not
-# bit-identical across machines, so regenerating on a different machine
-# gives slightly different numbers. The committed data/*.npz are the
-# exact datasets behind the reported results. results/*.npz are cheap to
-# regenerate from them, so those stay ignored.
-results/*.npz
+.DS_Store

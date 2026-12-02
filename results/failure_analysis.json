@@ -1,0 +1,25 @@
+{
+  "threshold_nm": 5.0,
+  "steps_per_category": {
+    "contact transition": 296,
+    "sustained contact": 909,
+    "free motion": 1795
+  },
+  "methods": {
+    "physics": {
+      "contact transition": 250.0,
+      "sustained contact": 743.0,
+      "free motion": 1212.0
+    },
+    "pure": {
+      "contact transition": 93.0,
+      "sustained contact": 76.2,
+      "free motion": 110.6
+    },
+    "hybrid": {
+      "contact transition": 60.6,
+      "sustained contact": 9.8,
+      "free motion": 63.4
+    }
+  }
+}
