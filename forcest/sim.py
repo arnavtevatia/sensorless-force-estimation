@@ -1,5 +1,8 @@
 """Scripted contact episodes in robosuite's Lift task, with ground-truth
-contact torque on the arm joints."""
+contact torque on the arm joints and a simulated arm that differs from
+the nominal model the estimators use."""
+import copy
+
 import numpy as np
 
 from . import robosuite_patch  # noqa: F401  (must be imported before robosuite)
@@ -8,11 +11,13 @@ import robosuite
 
 import config
 
+N = config.N_ARM
 _CONTACT_TYPES = [
     mujoco.mjtConstraint.mjCNSTR_CONTACT_FRICTIONLESS,
     mujoco.mjtConstraint.mjCNSTR_CONTACT_PYRAMIDAL,
     mujoco.mjtConstraint.mjCNSTR_CONTACT_ELLIPTIC,
 ]
+HAND_BODY = "robot0_right_hand"
 
 
 def make_env():
@@ -32,21 +37,22 @@ def contact_joint_torque(m, d):
     contact rows of the constraint system keeps only the contact part.
     """
     if d.nefc == 0:
-        return np.zeros(config.N_ARM)
+        return np.zeros(N)
     assert not mujoco.mj_isSparse(m), "expected a dense constraint Jacobian"
     J = d.efc_J.reshape(d.nefc, m.nv)
     rows = np.isin(d.efc_type, _CONTACT_TYPES)
-    return (J[rows].T @ d.efc_force[rows])[: config.N_ARM]
+    return (J[rows].T @ d.efc_force[rows])[:N]
 
 
 def episode_script(seed):
-    """Phase lengths and exploration scale for one episode."""
+    """Phase lengths, push speed and exploration scale for one episode."""
     rng = np.random.default_rng(seed)
     s = config.SCRIPT
     return dict(
         idle=int(rng.integers(*s["idle_steps"])),
         push=int(rng.integers(*s["push_steps"])),
         push_closed=s["push_closed_steps"],
+        push_speed=float(rng.uniform(*s["push_speed"])),
         explore_scale=float(rng.uniform(*s["explore_scale"])),
         rng=rng,
     )
@@ -59,44 +65,80 @@ def scripted_action(t, script):
     if t < script["idle"]:
         a[6] = -1
     elif t < script["idle"] + script["push"]:
-        a[2], a[6] = -1, -1
+        a[2], a[6] = -script["push_speed"], -1
     elif t < script["idle"] + script["push"] + script["push_closed"]:
-        a[2], a[6] = -1, 1
+        a[2], a[6] = -script["push_speed"], 1
     else:
         a[:6] = script["rng"].uniform(-script["explore_scale"], script["explore_scale"], 6)
         a[6] = 1
     return a
 
 
-def _record_substeps(env, buf):
+def perturb_model(m, level, rng):
+    """Turn the nominal arm into this episode's 'real' arm, in place.
+    Returns the drawn parameters."""
+    lv = config.MISMATCH[level]
+    arm_bodies = sorted({int(m.jnt_bodyid[j]) for j in range(N)})
+    p = {
+        "mass_scale": 1 + rng.uniform(-lv["mass"], lv["mass"], len(arm_bodies)),
+        "armature_scale": 1 + rng.uniform(-lv["armature"], lv["armature"], N),
+        "payload": float(rng.uniform(*lv["payload"])),
+        "friction": rng.uniform(*lv["friction"], N),
+        "damping": rng.uniform(*lv["damping"], N),
+        "torque_gain": 1 + rng.uniform(-lv["torque_gain"], lv["torque_gain"], N),
+        "torque_offset": rng.uniform(-lv["torque_offset"], lv["torque_offset"], N),
+    }
+    for b, s in zip(arm_bodies, p["mass_scale"]):
+        m.body_mass[b] *= s
+        m.body_inertia[b] *= s
+    m.body_mass[m.body(HAND_BODY).id] += p["payload"]
+    m.dof_armature[:N] *= p["armature_scale"]
+    m.dof_frictionloss[:N] = p["friction"]
+    m.dof_damping[:N] = p["damping"]
+    mujoco.mj_setConst(m, mujoco.MjData(m))  # recompute derived constants on a scratch MjData
+    return p
+
+
+def _record_substeps(env, buf, nominal_model):
     """Hook the simulator so every physics substep (10 per 20 ms control
-    step) appends its motor torque, bias force and contact torque to buf.
-    robosuite steps with step1/step2 ("lite physics") or with step."""
+    step) appends: true motor torque, contact torque, and the bias force
+    of the *nominal* model at the current state. robosuite steps with
+    step1/step2 ("lite physics") or with step."""
     sim = env.sim
+    nd = mujoco.MjData(nominal_model)
+
+    def record():
+        m, d = sim.model._model, sim.data._data
+        nd.qpos[:], nd.qvel[:] = d.qpos, d.qvel
+        mujoco.mj_forward(nominal_model, nd)
+        buf.append((d.qfrc_actuator[:N].copy(), contact_joint_torque(m, d), nd.qfrc_bias[:N].copy()))
+
     for name in ("step", "step2"):
         orig = getattr(sim, name)
 
         def wrapped(*args, _orig=orig, **kwargs):
             _orig(*args, **kwargs)
-            m, d = sim.model._model, sim.data._data
-            buf.append((d.qfrc_actuator[: config.N_ARM].copy(), d.qfrc_bias[: config.N_ARM].copy(), contact_joint_torque(m, d)))
+            record()
 
         setattr(sim, name, wrapped)
 
 
-def run_episode(env, seed, on_step=None):
-    """Roll out one scripted episode and log what a real robot could
-    measure (joint position, velocity, motor torque), the rigid-body
-    model terms, and the ground-truth contact torque on each joint.
+def run_episode(env, seed, level="train", on_step=None):
+    """Roll out one scripted episode on a randomly perturbed arm and log
+    what a real robot could measure, plus the ground-truth contact torque.
 
-    The controller recomputes motor torque at every 2 ms physics substep,
-    so torque varies a lot within one 20 ms control step. Motor torque,
-    bias force and contact torque are therefore averaged over the step's
-    substeps, as a fast (500 Hz) sensor averaged down to the 50 Hz
-    estimator rate would report them. Joint position and velocity are
-    sampled at the end of the step. A single end-of-step snapshot of
-    torque does not line up in time with the velocity difference over
-    the step, which roughly doubles the physics model's error.
+    Logged per 20 ms control step:
+      qpos, qvel     measured at the end of the step, with sensor noise
+      tau_actuator   measured motor torque: the step's average true motor
+                     torque, with gain error, offset and noise
+      tau_bias       nominal-model gravity/Coriolis force, step average
+      mass           nominal-model mass matrix, end of step
+      tau_contact    ground truth: contact torque, step average
+    The controller recomputes motor torque at every 2 ms substep, so
+    averaging over the step (as a fast sensor averaged down to 50 Hz
+    would) keeps torque in sync with the velocity difference over the step.
+    The nominal-model terms are computed from the true joint state; the
+    sensor noise on that state is small (see config.SENSOR_NOISE).
 
     on_step(env, t), if given, is called after every control step
     (render.py uses it to grab frames).
@@ -109,28 +151,40 @@ def run_episode(env, seed, on_step=None):
     env.rng = np.random.default_rng(seed)
     env.placement_initializer.rng = env.rng  # holds its own reference
     np.random.seed(seed)
-    env.reset()
-    substeps = []
-    _record_substeps(env, substeps)  # after reset: robosuite rebuilds the sim on reset
+    env.reset()  # robosuite rebuilds the model here, from the nominal XML
     assert env.action_dim == 7
-    n = config.N_ARM
-    log = {k: [] for k in ["qpos", "qvel", "tau_actuator", "tau_bias", "mass", "tau_contact"]}
+
+    m = env.sim.model._model
+    nominal_model = copy.deepcopy(m)
+    params = perturb_model(m, level, np.random.default_rng([seed, 1]))
+    noise_rng = np.random.default_rng([seed, 2])
+    substeps = []
+    _record_substeps(env, substeps, nominal_model)
+    nd = mujoco.MjData(nominal_model)
+    lo, hi = m.jnt_range[:N].T
+    noise = config.SENSOR_NOISE
+
+    log = {k: [] for k in ["qpos", "qvel", "tau_actuator", "tau_bias", "mass", "tau_contact", "limit_margin"]}
     cube_xy = np.array(env.sim.data.body_xpos[env.cube_body_id][:2])
 
     for t in range(config.EPISODE_STEPS):
         substeps.clear()
         env.step(scripted_action(t, script))
         assert len(substeps) == round(env.control_timestep / env.model_timestep)
-        tau_act, tau_bias, tau_contact = (np.mean(x, axis=0) for x in zip(*substeps))
-        m, d = env.sim.model._model, env.sim.data._data
-        M = np.zeros((m.nv, m.nv))
-        mujoco.mj_fullM(m, d, M)
-        log["qpos"].append(d.qpos[:n].copy())
-        log["qvel"].append(d.qvel[:n].copy())
-        log["tau_actuator"].append(tau_act)
+        tau_act, tau_contact, tau_bias = (np.mean(x, axis=0) for x in zip(*substeps))
+        d = env.sim.data._data
+        nd.qpos[:], nd.qvel[:] = d.qpos, d.qvel
+        mujoco.mj_forward(nominal_model, nd)
+        M = np.zeros((nominal_model.nv, nominal_model.nv))
+        mujoco.mj_fullM(nominal_model, nd, M)
+        q, qd = d.qpos[:N].copy(), d.qvel[:N].copy()
+        log["qpos"].append(q + noise_rng.normal(0, noise["qpos"], N))
+        log["qvel"].append(qd + noise_rng.normal(0, noise["qvel"], N))
+        log["tau_actuator"].append(params["torque_gain"] * tau_act + params["torque_offset"] + noise_rng.normal(0, noise["torque"], N))
         log["tau_bias"].append(tau_bias)
-        log["mass"].append(M[:n, :n])
+        log["mass"].append(M[:N, :N])
         log["tau_contact"].append(tau_contact)
+        log["limit_margin"].append(np.minimum(q - lo, hi - q).min())
         if on_step is not None:
             on_step(env, t)
 
@@ -141,4 +195,6 @@ def run_episode(env, seed, on_step=None):
     )
     ep["cube_xy"] = cube_xy
     ep["explore_scale"] = np.array(script["explore_scale"])
+    for k, v in params.items():
+        ep[f"param_{k}"] = np.array(v)
     return ep

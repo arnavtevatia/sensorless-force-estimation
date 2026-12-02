@@ -1,4 +1,5 @@
-"""Evaluate saved checkpoints on the held-out episodes.
+"""Evaluate saved checkpoints on the in-distribution and
+out-of-distribution held-out episodes.
 
 Writes results/metrics.json, results/per_episode.csv,
 results/failure_analysis.json and media/comparison.png.
@@ -67,52 +68,67 @@ def step_categories(ep):
     return np.where(near, "contact transition", np.where(c, "sustained contact", "free motion"))
 
 
-def main():
-    episodes = data.load()
-    test = [episodes[i] for i in config.TEST_EPISODES]
-    y = np.concatenate([ep["tau_contact"] for ep in test])
-    contact = np.concatenate([ep["in_contact"] for ep in test])
-    preds = predictions(test)
+SPLITS = {
+    "in_distribution": "Held-out episodes, same mismatch ranges as training",
+    "out_of_distribution": "Held-out episodes, every mismatch range outside training",
+}
 
-    # --- Headline metrics: mean +/- std over training seeds -----------
+
+def load_split(name):
+    if name == "in_distribution":
+        episodes = data.load(config.DATA_PATH)
+        return [episodes[i] for i in config.TEST_EPISODES], config.TEST_EPISODES
+    return data.load(config.OOD_DATA_PATH), config.OOD_SEEDS
+
+
+def score(preds, y, mask=None):
+    mask = slice(None) if mask is None else mask
+    r = [rmse(np.concatenate(p)[mask], y[mask]) for p in preds]
+    return float(np.mean(r)), float(np.std(r)), r
+
+
+def main():
+    config.RESULTS_DIR.mkdir(exist_ok=True)
     metrics = {
         "acceleration_difference": config.ACC_DIFF,
         "observer_gain": observer_gain(),
-        "n_test_episodes": len(test),
-        "n_test_steps": int(len(y)),
         "seeds": config.TRAIN_SEEDS,
-        "methods": {},
+        "mismatch": config.MISMATCH,
+        "sensor_noise": config.SENSOR_NOISE,
+        "splits": {},
     }
-    for m in METHODS:
-        all_rmse = [rmse(np.concatenate(p), y) for p in preds[m]]
-        contact_rmse = [rmse(np.concatenate(p)[contact], y[contact]) for p in preds[m]]
-        metrics["methods"][m] = {
-            "rmse_mean": float(np.mean(all_rmse)),
-            "rmse_std": float(np.std(all_rmse)),
-            "rmse_contact_steps_mean": float(np.mean(contact_rmse)),
-            "rmse_contact_steps_std": float(np.std(contact_rmse)),
-            "rmse_per_seed": all_rmse,
-        }
-    for m in config.LEARNED:
-        for ref in MODEL_BASED:
-            metrics["methods"][m][f"reduction_vs_{ref}"] = 1 - metrics["methods"][m]["rmse_mean"] / metrics["methods"][ref]["rmse_mean"]
+    per_episode_rows, kept = [], {}
+    for split, desc in SPLITS.items():
+        test, ids = load_split(split)
+        y = np.concatenate([ep["tau_contact"] for ep in test])
+        contact = np.concatenate([ep["in_contact"] for ep in test])
+        preds = predictions(test)
+        kept[split] = (test, ids, y, preds)
+        res = {"description": desc, "n_episodes": len(test), "n_steps": int(len(y)), "methods": {}}
+        for m in METHODS:
+            mean, std, per_seed = score(preds[m], y)
+            cmean, cstd, _ = score(preds[m], y, contact)
+            res["methods"][m] = {"rmse_mean": mean, "rmse_std": std, "rmse_contact_steps_mean": cmean, "rmse_contact_steps_std": cstd, "rmse_per_seed": per_seed}
+        for m in config.LEARNED:
+            for ref in MODEL_BASED:
+                res["methods"][m][f"reduction_vs_{ref}"] = 1 - res["methods"][m]["rmse_mean"] / res["methods"][ref]["rmse_mean"]
+        metrics["splits"][split] = res
+        print(f"\n{desc} ({len(test)} episodes), RMSE in N*m, mean +/- std over {len(config.TRAIN_SEEDS)} seeds:")
+        for m in METHODS:
+            r = res["methods"][m]
+            print(f"  {LABELS[m]:19s} all steps {r['rmse_mean']:6.3f} +/- {r['rmse_std']:.3f}   contact steps {r['rmse_contact_steps_mean']:6.3f} +/- {r['rmse_contact_steps_std']:.3f}")
+        for k, (i, ep) in enumerate(zip(ids, test)):
+            row = [np.mean([rmse(p[k], ep["tau_contact"]) for p in preds[m]]) for m in METHODS]
+            per_episode_rows.append([split, i, f"{ep['in_contact'].mean():.3f}"] + [f"{v:.4f}" for v in row])
+    (config.RESULTS_DIR / "metrics.json").write_text(json.dumps(metrics, indent=2, default=float))
 
-    config.RESULTS_DIR.mkdir(exist_ok=True)
-    (config.RESULTS_DIR / "metrics.json").write_text(json.dumps(metrics, indent=2))
-    print(f"Held-out RMSE (N*m), {len(test)} test episodes, {len(config.TRAIN_SEEDS)} seeds:")
-    for m in METHODS:
-        r = metrics["methods"][m]
-        print(f"  {LABELS[m]:19s} all steps {r['rmse_mean']:6.3f} +/- {r['rmse_std']:.3f}   contact steps {r['rmse_contact_steps_mean']:6.3f} +/- {r['rmse_contact_steps_std']:.3f}")
-
-    # --- Per-episode RMSE (seed-averaged) ------------------------------
     with open(config.RESULTS_DIR / "per_episode.csv", "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["episode", "contact_fraction"] + [f"rmse_{m}" for m in METHODS])
-        for k, (i, ep) in enumerate(zip(config.TEST_EPISODES, test)):
-            row = [np.mean([rmse(p[k], ep["tau_contact"]) for p in preds[m]]) for m in METHODS]
-            w.writerow([i, f"{ep['in_contact'].mean():.3f}"] + [f"{v:.4f}" for v in row])
+        w.writerow(["split", "seed", "contact_fraction"] + [f"rmse_{m}" for m in METHODS])
+        w.writerows(per_episode_rows)
 
-    # --- Failure analysis: steps with error > threshold on any joint ---
+    # --- Failure analysis (in-distribution test set) --------------------
+    test, ids, y, preds = kept["in_distribution"]
     cats = np.concatenate([step_categories(ep) for ep in test])
     names = ["contact transition", "sustained contact", "free motion"]
     failures = {"threshold_nm": config.FAIL_THRESHOLD_NM, "steps_per_category": {c: int((cats == c).sum()) for c in names}, "methods": {}}
@@ -123,22 +139,25 @@ def main():
             per_seed.append({c: int((bad & (cats == c)).sum()) for c in names})
         failures["methods"][m] = {c: float(np.mean([s[c] for s in per_seed])) for c in names}
     (config.RESULTS_DIR / "failure_analysis.json").write_text(json.dumps(failures, indent=2))
-    print(f"\nSteps with error > {config.FAIL_THRESHOLD_NM} N*m on any joint (mean over seeds):")
+    print(f"\nIn-distribution steps with error > {config.FAIL_THRESHOLD_NM} N*m on any joint (mean over seeds):")
     print(f"  {'':19s} " + "  ".join(f"{c} (/{failures['steps_per_category'][c]})" for c in names))
     for m in METHODS[1:]:
         print(f"  {LABELS[m]:19s} " + "  ".join(f"{failures['methods'][m][c]:>{len(c) + 7}.1f}" for c in names))
 
     # --- Plot ----------------------------------------------------------
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.4), gridspec_kw={"width_ratios": [1.2, 1.5]})
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4), gridspec_kw={"width_ratios": [1.3, 1.4]})
     ax = axes[0]
-    means = [metrics["methods"][m]["rmse_mean"] for m in METHODS]
-    stds = [metrics["methods"][m]["rmse_std"] for m in METHODS]
-    bars = ax.bar([LABELS[m] for m in METHODS], means, yerr=stds, capsize=4, color=[COLORS[m] for m in METHODS])
-    for b, v in zip(bars, means):
-        ax.text(b.get_x() + b.get_width() / 2, v, f"{v:.2f}", ha="center", va="bottom", fontsize=9)
+    x = np.arange(len(METHODS))
+    for off, (split, hatch, label) in zip([-0.2, 0.2], [("in_distribution", None, "In-distribution"), ("out_of_distribution", "//", "Out-of-distribution")]):
+        r = metrics["splits"][split]["methods"]
+        means = [r[m]["rmse_mean"] for m in METHODS]
+        bars = ax.bar(x + off, means, 0.4, yerr=[r[m]["rmse_std"] for m in METHODS], capsize=3,
+                      color=[COLORS[m] for m in METHODS], hatch=hatch, edgecolor="white", label=label)
+        for b, v in zip(bars, means):
+            ax.text(b.get_x() + b.get_width() / 2, v, f"{v:.2f}", ha="center", va="bottom", fontsize=7)
     ax.set_ylabel("Held-out RMSE (N·m)")
-    ax.set_title(f"{len(test)} held-out episodes, mean ± std over {len(config.TRAIN_SEEDS)} seeds", fontsize=10)
-    ax.set_xticks(range(len(METHODS)), [LABELS[m].replace(" + ", "\n+ ").replace("Momentum ", "Momentum\n") for m in METHODS])
+    ax.set_title(f"Mean ± std over {len(config.TRAIN_SEEDS)} seeds (hatched: out-of-distribution arms)", fontsize=10)
+    ax.set_xticks(x, [LABELS[m].replace(" + ", "\n+ ").replace("Momentum ", "Momentum\n") for m in METHODS])
     ax.tick_params(axis="x", labelsize=8)
     ax.grid(alpha=0.25, axis="y")
 
@@ -148,17 +167,17 @@ def main():
     j = int(np.abs(ep["tau_contact"]).max(axis=0).argmax())
     t = np.arange(config.EPISODE_STEPS) / config.ENV["control_freq"]
     ax.plot(t, ep["tau_contact"][:, j], color="black", lw=1.8, label="Ground truth")
-    for m in ("observer", "observer_hybrid"):
+    for m in ("physics", "observer", "hybrid"):
         ax.plot(t, preds[m][0][k][:, j], color=COLORS[m], lw=1.0, alpha=0.85, label=LABELS[m])
     ax.set_xlabel("Time (s)")
     ax.set_ylabel(f"Joint {j + 1} contact torque (N·m)")
-    ax.set_title(f"Held-out episode {config.TEST_EPISODES[k]}, joint {j + 1}", fontsize=10)
+    ax.set_title(f"Held-out episode {ids[k]}, joint {j + 1}", fontsize=10)
     ax.legend(fontsize=8.5)
     ax.grid(alpha=0.25)
     plt.tight_layout()
     config.MEDIA_DIR.mkdir(exist_ok=True)
     plt.savefig(config.MEDIA_DIR / "comparison.png", dpi=150)
-    print(f"\nWrote results/metrics.json, results/per_episode.csv, results/failure_analysis.json, media/comparison.png")
+    print("\nWrote results/metrics.json, results/per_episode.csv, results/failure_analysis.json, media/comparison.png")
 
 
 if __name__ == "__main__":

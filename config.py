@@ -23,8 +23,31 @@ SCRIPT = dict(
     idle_steps=(10, 40),  # gripper opens, arm still
     push_steps=(50, 100),  # push down, gripper open
     push_closed_steps=60,  # keep pushing, gripper closed
+    push_speed=(0.4, 0.55),  # downward action; -1.0 drove joint 6 into its stop
     explore_scale=(0.25, 0.5),  # then uniform random actions in +/- scale
 )
+
+# --- Model mismatch -----------------------------------------------------
+# Each simulated episode's arm differs from the nominal model the
+# estimators use, the way a real arm differs from its URDF. Values are
+# drawn per episode (per joint/link where it applies):
+#   mass, armature   relative error, uniform in +/- value
+#   payload          extra mass (kg) on the hand, uniform in range
+#   friction         Coulomb joint friction (N*m), uniform in range
+#   damping          viscous joint friction (N*m*s/rad), uniform in range
+#   torque_gain      motor-torque measurement scale error, +/- value
+#   torque_offset    motor-torque measurement offset (N*m), +/- value
+# The estimators model none of these: their mass matrix and bias forces
+# come from the nominal model, with no friction.
+MISMATCH = {
+    "train": dict(mass=0.10, armature=0.10, payload=(0.0, 0.5), friction=(0.2, 1.0), damping=(0.05, 0.5), torque_gain=0.05, torque_offset=0.3),
+    # Out-of-distribution test: every range lies outside the training range.
+    "ood": dict(mass=0.20, armature=0.20, payload=(0.5, 1.0), friction=(1.0, 2.0), damping=(0.5, 1.0), torque_gain=0.10, torque_offset=0.6),
+}
+# Measurement noise (std), added to what the estimators see.
+SENSOR_NOISE = dict(qpos=1e-4, qvel=2e-3, torque=0.3)  # rad, rad/s, N*m
+OOD_DATA_PATH = ROOT / "data" / "dataset_ood.npz"
+OOD_SEEDS = list(range(1000, 1010))  # 10 out-of-distribution test episodes
 
 # --- Estimators ---------------------------------------------------------
 # Joint acceleration is finite-differenced from velocity. "backward" is
@@ -50,7 +73,7 @@ MLP = dict(
 
 # --- Evaluation ---------------------------------------------------------
 # A step "fails" when the estimate is off by more than this on any joint.
-FAIL_THRESHOLD_NM = 5.0
+FAIL_THRESHOLD_NM = 2.0
 # Steps within this many steps of contact starting or ending count as
 # "contact transition" in the failure analysis.
 TRANSITION_WINDOW = 3

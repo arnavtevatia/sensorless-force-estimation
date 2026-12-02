@@ -2,7 +2,7 @@
 config.LEARNED for every seed in config.TRAIN_SEEDS.
 
     python train.py               # uses data/dataset.npz (generates it if missing)
-    python train.py --regenerate  # re-simulate the dataset first
+    python train.py --regenerate  # re-simulate both datasets first
 """
 import argparse
 import json
@@ -18,8 +18,8 @@ def main():
     parser.add_argument("--regenerate", action="store_true", help="re-simulate data/dataset.npz first")
     args = parser.parse_args()
 
-    if args.regenerate or not config.DATA_PATH.exists():
-        data.generate()
+    if args.regenerate or not (config.DATA_PATH.exists() and config.OOD_DATA_PATH.exists()):
+        data.generate_all()
     episodes = data.load()
     train = [episodes[i] for i in config.TRAIN_EPISODES]
     print(f"Training on {len(train)} episodes ({len(train) * config.EPISODE_STEPS} steps)")

@@ -1,8 +1,6 @@
 {
   "acceleration_difference": "backward",
   "observer_gain": 45,
-  "n_test_episodes": 10,
-  "n_test_steps": 3000,
   "seeds": [
     0,
     1,
@@ -10,78 +8,207 @@
     3,
     4
   ],
-  "methods": {
-    "zero": {
-      "rmse_mean": 18.283560898115226,
-      "rmse_std": 0.0,
-      "rmse_contact_steps_mean": 30.543385800122575,
-      "rmse_contact_steps_std": 0.0,
-      "rmse_per_seed": [
-        18.283560898115226
-      ]
-    },
-    "physics": {
-      "rmse_mean": 3.4293573794275494,
-      "rmse_std": 0.0,
-      "rmse_contact_steps_mean": 5.676752500678916,
-      "rmse_contact_steps_std": 0.0,
-      "rmse_per_seed": [
-        3.4293573794275494
-      ]
-    },
-    "observer": {
-      "rmse_mean": 3.3532518317820403,
-      "rmse_std": 0.0,
-      "rmse_contact_steps_mean": 5.551052918819548,
-      "rmse_contact_steps_std": 0.0,
-      "rmse_per_seed": [
-        3.3532518317820403
-      ]
-    },
-    "pure": {
-      "rmse_mean": 0.4449358068322458,
-      "rmse_std": 0.026114039823172917,
-      "rmse_contact_steps_mean": 0.6440072401970258,
-      "rmse_contact_steps_std": 0.0312517944002979,
-      "rmse_per_seed": [
-        0.4373235781441775,
-        0.464774945655601,
-        0.40587092041266765,
-        0.43520340097654714,
-        0.481506188972236
+  "mismatch": {
+    "train": {
+      "mass": 0.1,
+      "armature": 0.1,
+      "payload": [
+        0.0,
+        0.5
       ],
-      "reduction_vs_physics": 0.8702567981099371,
-      "reduction_vs_observer": 0.8673121408254654
-    },
-    "hybrid": {
-      "rmse_mean": 0.1584957878989197,
-      "rmse_std": 0.009205507937439959,
-      "rmse_contact_steps_mean": 0.1517253145184301,
-      "rmse_contact_steps_std": 0.01951089933453153,
-      "rmse_per_seed": [
-        0.15530921106322126,
-        0.1506257682906578,
-        0.15833028215015219,
-        0.17611975330452234,
-        0.15209392468604488
+      "friction": [
+        0.2,
+        1.0
       ],
-      "reduction_vs_physics": 0.9537826565263441,
-      "reduction_vs_observer": 0.9527337057131527
-    },
-    "observer_hybrid": {
-      "rmse_mean": 0.29399193831355097,
-      "rmse_std": 0.006403510638229028,
-      "rmse_contact_steps_mean": 0.3198873448193525,
-      "rmse_contact_steps_std": 0.01017647353408233,
-      "rmse_per_seed": [
-        0.2945033867259462,
-        0.29118952273365434,
-        0.28923003731119823,
-        0.3061602024720705,
-        0.2888765423248856
+      "damping": [
+        0.05,
+        0.5
       ],
-      "reduction_vs_physics": 0.914272003239678,
-      "reduction_vs_observer": 0.9123263169419301
+      "torque_gain": 0.05,
+      "torque_offset": 0.3
+    },
+    "ood": {
+      "mass": 0.2,
+      "armature": 0.2,
+      "payload": [
+        0.5,
+        1.0
+      ],
+      "friction": [
+        1.0,
+        2.0
+      ],
+      "damping": [
+        0.5,
+        1.0
+      ],
+      "torque_gain": 0.1,
+      "torque_offset": 0.6
+    }
+  },
+  "sensor_noise": {
+    "qpos": 0.0001,
+    "qvel": 0.002,
+    "torque": 0.3
+  },
+  "splits": {
+    "in_distribution": {
+      "description": "Held-out episodes, same mismatch ranges as training",
+      "n_episodes": 10,
+      "n_steps": 3000,
+      "methods": {
+        "zero": {
+          "rmse_mean": 7.4835113683346455,
+          "rmse_std": 0.0,
+          "rmse_contact_steps_mean": 15.547968346771347,
+          "rmse_contact_steps_std": 0.0,
+          "rmse_per_seed": [
+            7.4835113683346455
+          ]
+        },
+        "physics": {
+          "rmse_mean": 1.5194021947680716,
+          "rmse_std": 0.0,
+          "rmse_contact_steps_mean": 1.3645745253292174,
+          "rmse_contact_steps_std": 0.0,
+          "rmse_per_seed": [
+            1.5194021947680716
+          ]
+        },
+        "observer": {
+          "rmse_mean": 1.4555187102547067,
+          "rmse_std": 0.0,
+          "rmse_contact_steps_mean": 1.440618668679219,
+          "rmse_contact_steps_std": 0.0,
+          "rmse_per_seed": [
+            1.4555187102547067
+          ]
+        },
+        "pure": {
+          "rmse_mean": 0.7704336561720619,
+          "rmse_std": 0.051873944785918356,
+          "rmse_contact_steps_mean": 1.5121327091875956,
+          "rmse_contact_steps_std": 0.0596800419516312,
+          "rmse_per_seed": [
+            0.8695527690511533,
+            0.7176332249559914,
+            0.7473783115168016,
+            0.7543350915321426,
+            0.7632688838042215
+          ],
+          "reduction_vs_physics": 0.49293632796833997,
+          "reduction_vs_observer": 0.4706810357406942
+        },
+        "hybrid": {
+          "rmse_mean": 0.627614967185913,
+          "rmse_std": 0.016436585371481568,
+          "rmse_contact_steps_mean": 1.13212794802616,
+          "rmse_contact_steps_std": 0.028130089661315874,
+          "rmse_per_seed": [
+            0.6402346645558762,
+            0.6183934156863794,
+            0.6535933880104116,
+            0.6126590687449879,
+            0.6131942989319105
+          ],
+          "reduction_vs_physics": 0.5869329599844925,
+          "reduction_vs_observer": 0.5688032295537553
+        },
+        "observer_hybrid": {
+          "rmse_mean": 0.671999278971521,
+          "rmse_std": 0.015606777186947344,
+          "rmse_contact_steps_mean": 1.1346590241577188,
+          "rmse_contact_steps_std": 0.05644107303286901,
+          "rmse_per_seed": [
+            0.6693239829466794,
+            0.6505504809337601,
+            0.6640463687844055,
+            0.6973365294924647,
+            0.678739032700295
+          ],
+          "reduction_vs_physics": 0.5577212661101243,
+          "reduction_vs_observer": 0.5383094190153521
+        }
+      }
+    },
+    "out_of_distribution": {
+      "description": "Held-out episodes, every mismatch range outside training",
+      "n_episodes": 10,
+      "n_steps": 3000,
+      "methods": {
+        "zero": {
+          "rmse_mean": 7.26163454899798,
+          "rmse_std": 0.0,
+          "rmse_contact_steps_mean": 16.974963293489225,
+          "rmse_contact_steps_std": 0.0,
+          "rmse_per_seed": [
+            7.26163454899798
+          ]
+        },
+        "physics": {
+          "rmse_mean": 2.781646056027277,
+          "rmse_std": 0.0,
+          "rmse_contact_steps_mean": 2.2749836960429777,
+          "rmse_contact_steps_std": 0.0,
+          "rmse_per_seed": [
+            2.781646056027277
+          ]
+        },
+        "observer": {
+          "rmse_mean": 2.6585071118709016,
+          "rmse_std": 0.0,
+          "rmse_contact_steps_mean": 2.2771198085117375,
+          "rmse_contact_steps_std": 0.0,
+          "rmse_per_seed": [
+            2.6585071118709016
+          ]
+        },
+        "pure": {
+          "rmse_mean": 0.9654836698357891,
+          "rmse_std": 0.08976092174689831,
+          "rmse_contact_steps_mean": 2.169751890962483,
+          "rmse_contact_steps_std": 0.17057543866135075,
+          "rmse_per_seed": [
+            1.0951803381107916,
+            0.8424644894619613,
+            1.0322055844848113,
+            0.953121396742252,
+            0.9044465403791296
+          ],
+          "reduction_vs_physics": 0.6529092305817352,
+          "reduction_vs_observer": 0.6368323915611652
+        },
+        "hybrid": {
+          "rmse_mean": 0.8919756872340633,
+          "rmse_std": 0.02239217913462184,
+          "rmse_contact_steps_mean": 1.7851645525046707,
+          "rmse_contact_steps_std": 0.051897754019415675,
+          "rmse_per_seed": [
+            0.9050217370629859,
+            0.8623990839971148,
+            0.9036811845523225,
+            0.920014513355414,
+            0.8687619172024795
+          ],
+          "reduction_vs_physics": 0.6793353038926975,
+          "reduction_vs_observer": 0.6644824897209536
+        },
+        "observer_hybrid": {
+          "rmse_mean": 0.9566979807970242,
+          "rmse_std": 0.02433229452205874,
+          "rmse_contact_steps_mean": 1.8129648273926584,
+          "rmse_contact_steps_std": 0.065415720857546,
+          "rmse_per_seed": [
+            0.9204198590237729,
+            0.9357648844994841,
+            0.9836619792179556,
+            0.9751004459425408,
+            0.9685427353013678
+          ],
+          "reduction_vs_physics": 0.6560676802413273,
+          "reduction_vs_observer": 0.6401371369197669
+        }
+      }
     }
   }
 }
