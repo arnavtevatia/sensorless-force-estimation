@@ -123,6 +123,29 @@ def _record_substeps(env, buf, nominal_model):
         setattr(sim, name, wrapped)
 
 
+def measure_step(env, substeps, nominal_model, nd, params, noise_rng):
+    """What a real robot measures over one control step (see run_episode),
+    plus the ground-truth contact torque. Leaves nd holding the nominal
+    model's kinematics at the true end-of-step state."""
+    assert len(substeps) == round(env.control_timestep / env.model_timestep)
+    tau_act, tau_contact, tau_bias = (np.mean(x, axis=0) for x in zip(*substeps))
+    d = env.sim.data._data
+    nd.qpos[:], nd.qvel[:] = d.qpos, d.qvel
+    mujoco.mj_forward(nominal_model, nd)
+    M = np.zeros((nominal_model.nv, nominal_model.nv))
+    mujoco.mj_fullM(nominal_model, nd, M)
+    q, qd = d.qpos[:N].copy(), d.qvel[:N].copy()
+    noise = config.SENSOR_NOISE
+    return {
+        "qpos": q + noise_rng.normal(0, noise["qpos"], N),
+        "qvel": qd + noise_rng.normal(0, noise["qvel"], N),
+        "tau_actuator": params["torque_gain"] * tau_act + params["torque_offset"] + noise_rng.normal(0, noise["torque"], N),
+        "tau_bias": tau_bias,
+        "mass": M[:N, :N],
+        "tau_contact": tau_contact,
+    }
+
+
 def run_episode(env, seed, level="train", on_step=None):
     """Roll out one scripted episode on a randomly perturbed arm and log
     what a real robot could measure, plus the ground-truth contact torque.
@@ -162,7 +185,6 @@ def run_episode(env, seed, level="train", on_step=None):
     _record_substeps(env, substeps, nominal_model)
     nd = mujoco.MjData(nominal_model)
     lo, hi = m.jnt_range[:N].T
-    noise = config.SENSOR_NOISE
 
     log = {k: [] for k in ["qpos", "qvel", "tau_actuator", "tau_bias", "mass", "tau_contact", "limit_margin"]}
     cube_xy = np.array(env.sim.data.body_xpos[env.cube_body_id][:2])
@@ -170,20 +192,10 @@ def run_episode(env, seed, level="train", on_step=None):
     for t in range(config.EPISODE_STEPS):
         substeps.clear()
         env.step(scripted_action(t, script))
-        assert len(substeps) == round(env.control_timestep / env.model_timestep)
-        tau_act, tau_contact, tau_bias = (np.mean(x, axis=0) for x in zip(*substeps))
-        d = env.sim.data._data
-        nd.qpos[:], nd.qvel[:] = d.qpos, d.qvel
-        mujoco.mj_forward(nominal_model, nd)
-        M = np.zeros((nominal_model.nv, nominal_model.nv))
-        mujoco.mj_fullM(nominal_model, nd, M)
-        q, qd = d.qpos[:N].copy(), d.qvel[:N].copy()
-        log["qpos"].append(q + noise_rng.normal(0, noise["qpos"], N))
-        log["qvel"].append(qd + noise_rng.normal(0, noise["qvel"], N))
-        log["tau_actuator"].append(params["torque_gain"] * tau_act + params["torque_offset"] + noise_rng.normal(0, noise["torque"], N))
-        log["tau_bias"].append(tau_bias)
-        log["mass"].append(M[:N, :N])
-        log["tau_contact"].append(tau_contact)
+        row = measure_step(env, substeps, nominal_model, nd, params, noise_rng)
+        for k, v in row.items():
+            log[k].append(v)
+        q = env.sim.data._data.qpos[:N]
         log["limit_margin"].append(np.minimum(q - lo, hi - q).min())
         if on_step is not None:
             on_step(env, t)

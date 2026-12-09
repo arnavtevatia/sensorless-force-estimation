@@ -1,0 +1,455 @@
+{
+  "tuned": {
+    "position": {
+      "param": "overtravel",
+      "value": 0.006,
+      "train_success": {
+        "0.002": 0.5,
+        "0.004": 0.6,
+        "0.006": 0.78,
+        "0.008": 0.64,
+        "0.01": 0.42,
+        "0.012": 0.36,
+        "0.014": 0.06
+      }
+    },
+    "threshold": {
+      "param": "threshold_force",
+      "value": 15.0,
+      "train_success": {
+        "10.0": 0.7,
+        "15.0": 0.9,
+        "20.0": 0.9,
+        "25.0": 0.9,
+        "30.0": 0.9,
+        "35.0": 0.9
+      }
+    }
+  },
+  "main": {
+    "No force feedback (position only)": {
+      "n": 100,
+      "success": 0.67,
+      "seated": 0.85,
+      "false_pass": 0.15,
+      "false_fail": 0.0,
+      "over_limit": 0.33,
+      "peak_force_median": 33.59,
+      "peak_force_p95": 115.937,
+      "cycle_s_mean": 5.759999999999999
+    },
+    "Force threshold, perfect sensor": {
+      "n": 100,
+      "success": 0.8,
+      "seated": 0.8,
+      "false_pass": 0.2,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 17.475,
+      "peak_force_p95": 21.009499999999996,
+      "cycle_s_mean": 5.031
+    },
+    "Seat check, perfect sensor": {
+      "n": 100,
+      "success": 0.82,
+      "seated": 0.82,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 22.18,
+      "peak_force_p95": 23.424999999999997,
+      "cycle_s_mean": 5.216600000000001
+    },
+    "Seat check, rigid-body estimate": {
+      "n": 100,
+      "success": 0.82,
+      "seated": 0.82,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 25.05,
+      "peak_force_p95": 27.618000000000002,
+      "cycle_s_mean": 5.2922
+    },
+    "Seat check + recovery, perfect sensor": {
+      "n": 100,
+      "success": 0.93,
+      "seated": 0.93,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 22.235,
+      "peak_force_p95": 24.471999999999998,
+      "cycle_s_mean": 6.2646000000000015
+    },
+    "Seat check + recovery, rigid-body estimate": {
+      "n": 100,
+      "success": 0.93,
+      "seated": 0.93,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 25.155,
+      "peak_force_p95": 27.836499999999997,
+      "cycle_s_mean": 6.3515999999999995
+    },
+    "Seat check + recovery, + free-motion calibration": {
+      "n": 100,
+      "success": 0.93,
+      "seated": 0.93,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 24.310000000000002,
+      "peak_force_p95": 27.131999999999998,
+      "cycle_s_mean": 6.332999999999999
+    },
+    "Seat check + recovery, + learned residual": {
+      "n": 100,
+      "success": 0.0,
+      "seated": 0.93,
+      "false_pass": 0.0,
+      "false_fail": 0.02,
+      "over_limit": 1.0,
+      "peak_force_median": 46.78,
+      "peak_force_p95": 53.801,
+      "cycle_s_mean": 7.274799999999999
+    }
+  },
+  "speed_sweep": {
+    "train/4mm_s/perfect": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 21.805,
+      "peak_force_p95": 22.2275,
+      "cycle_s_mean": 11.6304
+    },
+    "train/4mm_s/physics": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 24.97,
+      "peak_force_p95": 27.2595,
+      "cycle_s_mean": 11.8136
+    },
+    "train/4mm_s/physics_id": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 23.810000000000002,
+      "peak_force_p95": 26.2885,
+      "cycle_s_mean": 11.697199999999999
+    },
+    "train/8mm_s/perfect": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 22.155,
+      "peak_force_p95": 22.9365,
+      "cycle_s_mean": 5.9936
+    },
+    "train/8mm_s/physics": {
+      "n": 50,
+      "success": 0.98,
+      "seated": 0.98,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 25.285,
+      "peak_force_p95": 27.0945,
+      "cycle_s_mean": 6.0444
+    },
+    "train/8mm_s/physics_id": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 24.47,
+      "peak_force_p95": 26.778499999999998,
+      "cycle_s_mean": 6.0656
+    },
+    "train/16mm_s/perfect": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 25.155,
+      "peak_force_p95": 29.445999999999998,
+      "cycle_s_mean": 3.0556
+    },
+    "train/16mm_s/physics": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 29.58,
+      "peak_force_p95": 32.8835,
+      "cycle_s_mean": 3.0592
+    },
+    "train/16mm_s/physics_id": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 29.285,
+      "peak_force_p95": 33.284499999999994,
+      "cycle_s_mean": 3.0587999999999997
+    },
+    "train/32mm_s/perfect": {
+      "n": 50,
+      "success": 0.98,
+      "seated": 0.98,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 23.93,
+      "peak_force_p95": 27.8265,
+      "cycle_s_mean": 1.8128
+    },
+    "train/32mm_s/physics": {
+      "n": 50,
+      "success": 0.98,
+      "seated": 0.98,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 23.84,
+      "peak_force_p95": 27.903499999999998,
+      "cycle_s_mean": 1.8123999999999998
+    },
+    "train/32mm_s/physics_id": {
+      "n": 50,
+      "success": 0.98,
+      "seated": 0.98,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 24.16,
+      "peak_force_p95": 27.903499999999998,
+      "cycle_s_mean": 1.732
+    },
+    "ood/4mm_s/perfect": {
+      "n": 50,
+      "success": 0.9,
+      "seated": 0.9,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 22.465,
+      "peak_force_p95": 23.1695,
+      "cycle_s_mean": 12.366000000000001
+    },
+    "ood/4mm_s/physics": {
+      "n": 50,
+      "success": 0.9,
+      "seated": 0.9,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 31.240000000000002,
+      "peak_force_p95": 33.0335,
+      "cycle_s_mean": 13.042400000000002
+    },
+    "ood/4mm_s/physics_id": {
+      "n": 50,
+      "success": 0.9,
+      "seated": 0.9,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 28.560000000000002,
+      "peak_force_p95": 32.396,
+      "cycle_s_mean": 12.850400000000002
+    },
+    "ood/8mm_s/perfect": {
+      "n": 50,
+      "success": 0.9,
+      "seated": 0.9,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 23.685000000000002,
+      "peak_force_p95": 27.5615,
+      "cycle_s_mean": 6.5927999999999995
+    },
+    "ood/8mm_s/physics": {
+      "n": 50,
+      "success": 0.9,
+      "seated": 0.9,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 31.854999999999997,
+      "peak_force_p95": 34.0585,
+      "cycle_s_mean": 6.8316
+    },
+    "ood/8mm_s/physics_id": {
+      "n": 50,
+      "success": 0.9,
+      "seated": 0.9,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 29.155,
+      "peak_force_p95": 32.7645,
+      "cycle_s_mean": 6.7288
+    },
+    "ood/16mm_s/perfect": {
+      "n": 50,
+      "success": 0.86,
+      "seated": 0.86,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 22.83,
+      "peak_force_p95": 27.0855,
+      "cycle_s_mean": 3.5307999999999997
+    },
+    "ood/16mm_s/physics": {
+      "n": 50,
+      "success": 0.82,
+      "seated": 0.86,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.04,
+      "peak_force_median": 33.58,
+      "peak_force_p95": 38.8115,
+      "cycle_s_mean": 3.5612
+    },
+    "ood/16mm_s/physics_id": {
+      "n": 50,
+      "success": 0.8,
+      "seated": 0.86,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.06,
+      "peak_force_median": 32.97,
+      "peak_force_p95": 39.79599999999999,
+      "cycle_s_mean": 3.5103999999999997
+    },
+    "ood/32mm_s/perfect": {
+      "n": 50,
+      "success": 0.84,
+      "seated": 0.84,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 24.715,
+      "peak_force_p95": 29.987,
+      "cycle_s_mean": 2.3867999999999996
+    },
+    "ood/32mm_s/physics": {
+      "n": 50,
+      "success": 0.82,
+      "seated": 0.82,
+      "false_pass": 0.02,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 25.075,
+      "peak_force_p95": 32.7175,
+      "cycle_s_mean": 2.4084
+    },
+    "ood/32mm_s/physics_id": {
+      "n": 50,
+      "success": 0.86,
+      "seated": 0.86,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 25.68,
+      "peak_force_p95": 34.695499999999996,
+      "cycle_s_mean": 2.114
+    }
+  },
+  "estimate_error_push_N": {
+    "ood/4mm_s/physics": {
+      "rmse": 4.080205995514839,
+      "bias": -1.5234135601738024
+    },
+    "ood/4mm_s/physics_id": {
+      "rmse": 3.642058045160853,
+      "bias": -1.9071508322806214
+    },
+    "ood/8mm_s/physics": {
+      "rmse": 3.924921386665704,
+      "bias": -1.2641264011662963
+    },
+    "ood/8mm_s/physics_id": {
+      "rmse": 4.30800032281995,
+      "bias": -3.262768132785207
+    },
+    "ood/16mm_s/physics": {
+      "rmse": 3.499592790618574,
+      "bias": -0.7549269459257377
+    },
+    "ood/16mm_s/physics_id": {
+      "rmse": 5.017258900105081,
+      "bias": -4.201708264468766
+    },
+    "ood/32mm_s/physics": {
+      "rmse": 3.6326348806244675,
+      "bias": -0.5973280079182292
+    },
+    "ood/32mm_s/physics_id": {
+      "rmse": 5.3772652560731675,
+      "bias": -4.535187529702281
+    },
+    "train/4mm_s/physics": {
+      "rmse": 2.491354385166039,
+      "bias": -0.33597626550225856
+    },
+    "train/4mm_s/physics_id": {
+      "rmse": 2.524630192756732,
+      "bias": -0.7069583503013144
+    },
+    "train/8mm_s/learned": {
+      "rmse": 11.520800275354391,
+      "bias": -6.840147958894031
+    },
+    "train/8mm_s/physics": {
+      "rmse": 2.4969743875162766,
+      "bias": -0.08884700103119346
+    },
+    "train/8mm_s/physics_id": {
+      "rmse": 2.7231005116299434,
+      "bias": -1.265914265579507
+    },
+    "train/16mm_s/physics": {
+      "rmse": 2.3337457284362464,
+      "bias": -0.007264889439353587
+    },
+    "train/16mm_s/physics_id": {
+      "rmse": 2.979873320120627,
+      "bias": -1.845403005764956
+    },
+    "train/32mm_s/physics": {
+      "rmse": 2.3471607872551843,
+      "bias": 0.09086888899640955
+    },
+    "train/32mm_s/physics_id": {
+      "rmse": 3.145290523281067,
+      "bias": -2.0819397534383195
+    }
+  }
+}

@@ -90,3 +90,62 @@ RENDER = dict(
     frame_skip=3,  # full-episode GIF: every 3rd control step
     colors=64,
 )
+
+# --- Insertion task -------------------------------------------------------
+INSERTION = dict(
+    socket_xy=[-0.10, 0.0],  # nominal socket position on the table (world frame)
+    geometry=dict(
+        peg_half=0.005,  # 10 mm round pin (radius)
+        peg_length=0.065,  # from the gripper's eef frame to the tip
+        peg_mass=0.03,
+        clearance=0.0005,  # per side
+        hole_depth=0.025,
+        chamfer=0.004,  # 45-degree lead-in
+        socket_height=0.035,
+        socket_half=0.02,
+        latch_depth=0.012,  # latch rod height, below the socket's top face
+        latch_radius=0.002,
+        latch_protrusion=0.0025,  # how far the relaxed latch reaches into the hole
+        groove_half_len=0.0045,  # caps of the neighbouring capsules round the groove edges
+        groove_depth=0.0025,
+        friction=0.3,
+    ),
+    controller=dict(kp=[100, 100, 100, 200, 200, 200]),  # OSC acceleration gains
+    # Per-trial errors between the cell the robot believes in and the real one.
+    randomization=dict(xy=0.002, z=0.005, latch_stiffness=(3500, 8000), friction=(0.2, 0.5)),
+    policy=dict(
+        # free-space calibration (label-free friction/gain identification)
+        calib_steps=200, calib_skip=10, calib_height=0.06, calib_amplitude=[0.04, 0.04, 0.02],
+        id_vel_scale=0.02, id_ridge=1e-3,
+        # approach, settle and tare above the believed socket position
+        approach_steps=50, approach_height=0.015, settle_steps=25, tare_steps=10,
+        descend_speed=0.008,  # m/s, commanded
+        max_overtravel=0.015,  # how far past the believed floor any policy may command
+        overtravel=0.004,  # position-only policy: tuned on training trials
+        threshold_force=15.0,  # threshold policy: tuned on training trials
+        # seat-check policy (fixed by design, not tuned): stop above the latch
+        # plateau, then accept only if the tip is within the socket's
+        # height tolerance (+-5 mm) of the believed floor
+        seat_force=20.0, seat_depth_tol=0.0055,
+        # miss recovery (seat-check policy only)
+        retries=0, retry_backoff=0.004, retry_shift=0.002, retry_steps=15, retry_min_lateral=4.0,
+        filter_alpha=0.3,  # exponential low-pass on the force signal, every policy
+        hold_steps=25,
+        # outcome
+        force_limit=40.0,  # N, sustained (see force_window_steps); above this the part counts as damaged
+        force_window_steps=5,  # 100 ms
+        seated_depth_tol=0.001, latch_engaged_tol=0.0005,
+    ),
+)
+
+INSERTION_EVAL = dict(
+    train_seeds=list(range(0, 50)),  # tune the baselines' free parameter here
+    # held-out trials. (2000-2099 were the first held-out set; I used its
+    # failures to redesign the recovery rule, so it was retired.)
+    test_seeds=list(range(4000, 4100)),
+    sweep_seeds=list(range(3000, 3050)),  # speed sweep
+    overtravel_grid=[0.002, 0.004, 0.006, 0.008, 0.010, 0.012, 0.014],
+    threshold_grid=[10.0, 15.0, 20.0, 25.0, 30.0, 35.0],
+    speeds=[0.004, 0.008, 0.016, 0.032],
+    retries=3,
+)
