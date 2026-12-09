@@ -1,0 +1,52 @@
+{
+  "noise_scale": 1.0,
+  "observer_gain_500hz": 150,
+  "observer_gain_50hz": 45,
+  "matches_dataset": true,
+  "in_distribution": {
+    "physics 50 Hz": {
+      "rmse": 2.0568197270692314,
+      "rmse_transition": 4.655402945901673,
+      "impact_peak_error_pct": 31.794981634906776
+    },
+    "observer 50 Hz": {
+      "rmse": 2.010089320427488,
+      "rmse_transition": 4.725159053184463,
+      "impact_peak_error_pct": 38.69279289505244
+    },
+    "physics 500 Hz": {
+      "rmse": 6.0814163879676295,
+      "rmse_transition": 6.241037089315377,
+      "impact_peak_error_pct": 8.19324335820627
+    },
+    "observer 500 Hz": {
+      "rmse": 2.2507321785017713,
+      "rmse_transition": 4.364831701176266,
+      "impact_peak_error_pct": 33.20192384278965
+    },
+    "n_impacts": 36
+  },
+  "ood": {
+    "physics 50 Hz": {
+      "rmse": 3.064397860387698,
+      "rmse_transition": 4.859322557032376,
+      "impact_peak_error_pct": 42.14261700546092
+    },
+    "observer 50 Hz": {
+      "rmse": 2.9530728960871855,
+      "rmse_transition": 4.831034960966365,
+      "impact_peak_error_pct": 47.5219517622224
+    },
+    "physics 500 Hz": {
+      "rmse": 6.542402543725767,
+      "rmse_transition": 6.695868573303038,
+      "impact_peak_error_pct": 10.16112346260031
+    },
+    "observer 500 Hz": {
+      "rmse": 3.1647294717966217,
+      "rmse_transition": 4.853162953923706,
+      "impact_peak_error_pct": 50.18934625238772
+    },
+    "n_impacts": 43
+  }
+}

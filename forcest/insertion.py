@@ -30,7 +30,7 @@ C = config.INSERTION
 G = C["geometry"]
 P = C["policy"]
 ROTVEC_DOWN = Rotation.from_matrix([[0, 1, 0], [1, 0, 0], [0, 0, -1]]).as_rotvec()
-SIGNALS = ["perfect", "physics", "physics_id", "learned"]  # force signals; "none" uses no force
+SIGNALS = ["perfect", "physics", "physics_id", "physics_seq", "learned"]  # force signals; "none" uses no force
 
 
 def draw_cell(seed):
@@ -46,8 +46,8 @@ def draw_cell(seed):
 class Trial:
     """One episode in the insertion cell. Call step(goal) repeatedly."""
 
-    def __init__(self, env, seed, level="train", learned=None):
-        self.env, self.seed, self.learned = env, seed, learned
+    def __init__(self, env, seed, level="train", learned=None, seqcal=None):
+        self.env, self.seed, self.learned, self.seqcal = env, seed, learned, seqcal
         env.rng = np.random.default_rng(seed)
         np.random.seed(seed)
         env.reset()
@@ -91,6 +91,7 @@ class Trial:
                                     "goal", "tip", "latch", "f_true", "f_peak", "phase"]}
         self.f_hat = {s: [] for s in SIGNALS}
         self.id_fit = None
+        self.seq_fit = None  # per-joint error model from the learned free-motion calibration
         self.tare = {s: np.zeros(3) for s in SIGNALS}
         self.on_step = None  # optional callback(trial) after every control step (rendering)
 
@@ -121,6 +122,8 @@ class Trial:
         tau = {"physics": self._tau_physics(k)}
         tau["physics_id"] = tau["physics"] - (
             np.einsum("jf,jf->j", self._id_features(k), self.id_fit) if self.id_fit is not None else 0)
+        if self.seq_fit is not None:
+            tau["physics_seq"] = tau["physics"] - np.einsum("jf,jf->j", self._id_features(k), self.seq_fit)
         if self.learned is not None:
             ep = {key: np.array(self.log[key][max(k - 1, 0):k + 1]) for key in ["qpos", "qvel", "tau_actuator", "tau_bias", "mass"]}
             tau["learned"] = self.learned.predict(ep)[-1]
@@ -190,6 +193,10 @@ class Trial:
             A = X[:, j, :]
             fit.append(np.linalg.solve(A.T @ A + lam * np.eye(A.shape[1]), A.T @ Y[:, j]))
         self.id_fit = np.array(fit)
+        if self.seqcal is not None:
+            from .seqcal import predict_coefficients
+            L = self.log
+            self.seq_fit = predict_coefficients(self.seqcal, np.array(L["tau_actuator"][k0:n]), np.array(L["qvel"][k0:n]), Y)
 
     def approach_and_tare(self):
         start = self.d.site_xpos[self.tip_site].copy()
@@ -266,7 +273,7 @@ def _move(tr, tip_from, tip_to, steps, phase):
         tr.step(tr.tip_goal(tip_from + s * (tip_to - tip_from)), phase)
 
 
-def run_trial(env, seed, policy, signal=None, learned=None, level="train", params=None, on_step=None):
+def run_trial(env, seed, policy, signal=None, learned=None, level="train", params=None, on_step=None, seqcal=None):
     """policy:
       "position"   no force: drive the tip to the believed floor minus an
                    overtravel, then report seated.
@@ -281,7 +288,7 @@ def run_trial(env, seed, policy, signal=None, learned=None, level="train", param
                    points toward the hole) and tries again.
     signal: which force estimate drives the policy (SIGNALS)."""
     params = {**P, **(params or {})}
-    tr = Trial(env, seed, level, learned)
+    tr = Trial(env, seed, level, learned, seqcal)
     tr.nd_fk = mujoco.MjData(tr.nominal)
     tr.on_step = on_step
     tr.calibrate()
@@ -305,7 +312,8 @@ def run_trial(env, seed, policy, signal=None, learned=None, level="train", param
         retries += 1
         back = tip + np.array([0, 0, params["retry_backoff"]])
         _move(tr, tip, back, params["retry_steps"], "recover")
-        start = back + np.r_[params["retry_shift"] * lateral / n, 0]
+        shifts = np.atleast_1d(params["retry_shift"])  # one value, or a schedule per retry
+        start = back + np.r_[shifts[min(retries - 1, len(shifts) - 1)] * lateral / n, 0]
         _move(tr, back, start, params["retry_steps"], "recover")
     if declared is None:
         declared = False

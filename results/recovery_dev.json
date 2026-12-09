@@ -1,0 +1,91 @@
+{
+  "current: 4 mm back, 2 mm shift, 3 tries": {
+    "success": 0.9666666666666667,
+    "false_pass": 0.0,
+    "over_limit": 0.0,
+    "mean_cycle_s_of_rerun": 9.226511627906977,
+    "params": {
+      "retry_backoff": 0.004,
+      "retry_shift": 0.002,
+      "retries": 3
+    }
+  },
+  "2 mm shift, 6 tries": {
+    "success": 0.9833333333333333,
+    "false_pass": 0.0,
+    "over_limit": 0.0,
+    "mean_cycle_s_of_rerun": 10.636279069767442,
+    "params": {
+      "retry_backoff": 0.004,
+      "retry_shift": 0.002,
+      "retries": 6
+    }
+  },
+  "shrinking 2/1/0.5 mm, 3 tries": {
+    "success": 0.9166666666666666,
+    "false_pass": 0.0,
+    "over_limit": 0.0,
+    "mean_cycle_s_of_rerun": 8.531627906976743,
+    "params": {
+      "retry_backoff": 0.004,
+      "retry_shift": [
+        0.002,
+        0.001,
+        0.0005
+      ],
+      "retries": 3
+    }
+  },
+  "shrinking 2/1/0.5 mm, 6 tries": {
+    "success": 0.92,
+    "false_pass": 0.0,
+    "over_limit": 0.0,
+    "mean_cycle_s_of_rerun": 11.856744186046512,
+    "params": {
+      "retry_backoff": 0.004,
+      "retry_shift": [
+        0.002,
+        0.001,
+        0.0005
+      ],
+      "retries": 6
+    }
+  },
+  "8 mm back, shrinking 2/1/0.5 mm, 6 tries": {
+    "success": 0.9233333333333333,
+    "false_pass": 0.0,
+    "over_limit": 0.0,
+    "mean_cycle_s_of_rerun": 13.710232558139534,
+    "params": {
+      "retry_backoff": 0.008,
+      "retry_shift": [
+        0.002,
+        0.001,
+        0.0005
+      ],
+      "retries": 6
+    }
+  },
+  "1 mm shift, 6 tries": {
+    "success": 0.91,
+    "false_pass": 0.0,
+    "over_limit": 0.0,
+    "mean_cycle_s_of_rerun": 13.439999999999996,
+    "params": {
+      "retry_backoff": 0.004,
+      "retry_shift": 0.001,
+      "retries": 6
+    }
+  },
+  "8 mm back, 1 mm shift, 6 tries": {
+    "success": 0.91,
+    "false_pass": 0.0,
+    "over_limit": 0.0,
+    "mean_cycle_s_of_rerun": 15.696279069767444,
+    "params": {
+      "retry_backoff": 0.008,
+      "retry_shift": 0.001,
+      "retries": 6
+    }
+  }
+}

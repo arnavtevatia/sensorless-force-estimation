@@ -1,0 +1,19 @@
+{
+  "free_motion_target_rmse": {
+    "held_out_arms": {
+      "rigid-body": 1.105462469943075,
+      "least squares": 0.7167033135400098,
+      "GRU": 0.6909056729152593
+    },
+    "ood_arms": {
+      "rigid-body": 2.1315889648302146,
+      "least squares": 0.8465211882799099,
+      "GRU": 0.9129462271378053
+    }
+  },
+  "contact_rmse_insertion_validation": {
+    "rigid-body": 1.0858456250810726,
+    "least squares": 0.7471036718471393,
+    "GRU": 0.7147070181082298
+  }
+}

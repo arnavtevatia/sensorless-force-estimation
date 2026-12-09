@@ -73,47 +73,69 @@
     },
     "Seat check + recovery, perfect sensor": {
       "n": 100,
-      "success": 0.93,
-      "seated": 0.93,
+      "success": 0.96,
+      "seated": 0.96,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
       "peak_force_median": 22.235,
       "peak_force_p95": 24.471999999999998,
-      "cycle_s_mean": 6.2646000000000015
+      "cycle_s_mean": 6.692000000000002
     },
     "Seat check + recovery, rigid-body estimate": {
       "n": 100,
-      "success": 0.93,
-      "seated": 0.93,
+      "success": 0.96,
+      "seated": 0.96,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
-      "peak_force_median": 25.155,
-      "peak_force_p95": 27.836499999999997,
-      "cycle_s_mean": 6.3515999999999995
+      "peak_force_median": 25.18,
+      "peak_force_p95": 27.9605,
+      "cycle_s_mean": 6.795599999999999
     },
-    "Seat check + recovery, + free-motion calibration": {
+    "Seat check + recovery, + free-motion calibration (least squares)": {
       "n": 100,
-      "success": 0.93,
-      "seated": 0.93,
+      "success": 0.97,
+      "seated": 0.97,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
       "peak_force_median": 24.310000000000002,
       "peak_force_p95": 27.131999999999998,
-      "cycle_s_mean": 6.332999999999999
+      "cycle_s_mean": 6.797999999999999
     },
-    "Seat check + recovery, + learned residual": {
+    "Seat check + recovery, + free-motion calibration (GRU)": {
+      "n": 100,
+      "success": 0.96,
+      "seated": 0.96,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 24.35,
+      "peak_force_p95": 27.0825,
+      "cycle_s_mean": 6.7676
+    },
+    "Seat check + recovery, + residual trained on table data": {
       "n": 100,
       "success": 0.0,
-      "seated": 0.93,
+      "seated": 0.99,
       "false_pass": 0.0,
       "false_fail": 0.02,
       "over_limit": 1.0,
       "peak_force_median": 46.78,
       "peak_force_p95": 53.801,
-      "cycle_s_mean": 7.274799999999999
+      "cycle_s_mean": 7.900999999999999
+    },
+    "Seat check + recovery, + residual trained on insertion data": {
+      "n": 100,
+      "success": 0.98,
+      "seated": 0.98,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 21.475,
+      "peak_force_p95": 29.594499999999996,
+      "cycle_s_mean": 6.6946
     }
   },
   "speed_sweep": {
@@ -150,6 +172,28 @@
       "peak_force_p95": 26.2885,
       "cycle_s_mean": 11.697199999999999
     },
+    "train/4mm_s/physics_seq": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 23.825,
+      "peak_force_p95": 26.2275,
+      "cycle_s_mean": 11.762400000000003
+    },
+    "train/4mm_s/learned_ins": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 19.759999999999998,
+      "peak_force_p95": 29.0965,
+      "cycle_s_mean": 11.574399999999999
+    },
     "train/8mm_s/perfect": {
       "n": 50,
       "success": 1.0,
@@ -163,14 +207,14 @@
     },
     "train/8mm_s/physics": {
       "n": 50,
-      "success": 0.98,
-      "seated": 0.98,
+      "success": 1.0,
+      "seated": 1.0,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
       "peak_force_median": 25.285,
       "peak_force_p95": 27.0945,
-      "cycle_s_mean": 6.0444
+      "cycle_s_mean": 6.1296
     },
     "train/8mm_s/physics_id": {
       "n": 50,
@@ -182,6 +226,28 @@
       "peak_force_median": 24.47,
       "peak_force_p95": 26.778499999999998,
       "cycle_s_mean": 6.0656
+    },
+    "train/8mm_s/physics_seq": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 24.47,
+      "peak_force_p95": 26.415,
+      "cycle_s_mean": 6.105999999999999
+    },
+    "train/8mm_s/learned_ins": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 21.7,
+      "peak_force_p95": 28.892499999999995,
+      "cycle_s_mean": 5.95
     },
     "train/16mm_s/perfect": {
       "n": 50,
@@ -216,71 +282,137 @@
       "peak_force_p95": 33.284499999999994,
       "cycle_s_mean": 3.0587999999999997
     },
+    "train/16mm_s/physics_seq": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 29.285,
+      "peak_force_p95": 32.573,
+      "cycle_s_mean": 3.0591999999999997
+    },
+    "train/16mm_s/learned_ins": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 21.99,
+      "peak_force_p95": 32.4695,
+      "cycle_s_mean": 3.0612
+    },
     "train/32mm_s/perfect": {
       "n": 50,
-      "success": 0.98,
-      "seated": 0.98,
+      "success": 1.0,
+      "seated": 1.0,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
       "peak_force_median": 23.93,
       "peak_force_p95": 27.8265,
-      "cycle_s_mean": 1.8128
+      "cycle_s_mean": 1.8448
     },
     "train/32mm_s/physics": {
       "n": 50,
-      "success": 0.98,
-      "seated": 0.98,
+      "success": 1.0,
+      "seated": 1.0,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
       "peak_force_median": 23.84,
       "peak_force_p95": 27.903499999999998,
-      "cycle_s_mean": 1.8123999999999998
+      "cycle_s_mean": 1.8647999999999998
     },
     "train/32mm_s/physics_id": {
       "n": 50,
-      "success": 0.98,
-      "seated": 0.98,
+      "success": 1.0,
+      "seated": 1.0,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
       "peak_force_median": 24.16,
       "peak_force_p95": 27.903499999999998,
-      "cycle_s_mean": 1.732
+      "cycle_s_mean": 1.7639999999999998
+    },
+    "train/32mm_s/physics_seq": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 24.015,
+      "peak_force_p95": 27.903499999999998,
+      "cycle_s_mean": 1.7644
+    },
+    "train/32mm_s/learned_ins": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 23.8,
+      "peak_force_p95": 28.271999999999995,
+      "cycle_s_mean": 1.8232000000000002
     },
     "ood/4mm_s/perfect": {
       "n": 50,
-      "success": 0.9,
-      "seated": 0.9,
+      "success": 1.0,
+      "seated": 1.0,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
       "peak_force_median": 22.465,
-      "peak_force_p95": 23.1695,
-      "cycle_s_mean": 12.366000000000001
+      "peak_force_p95": 23.1965,
+      "cycle_s_mean": 13.215600000000002
     },
     "ood/4mm_s/physics": {
       "n": 50,
-      "success": 0.9,
-      "seated": 0.9,
+      "success": 1.0,
+      "seated": 1.0,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
       "peak_force_median": 31.240000000000002,
       "peak_force_p95": 33.0335,
-      "cycle_s_mean": 13.042400000000002
+      "cycle_s_mean": 13.874
     },
     "ood/4mm_s/physics_id": {
       "n": 50,
-      "success": 0.9,
-      "seated": 0.9,
+      "success": 1.0,
+      "seated": 1.0,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
       "peak_force_median": 28.560000000000002,
       "peak_force_p95": 32.396,
-      "cycle_s_mean": 12.850400000000002
+      "cycle_s_mean": 13.733200000000002
+    },
+    "ood/4mm_s/physics_seq": {
+      "n": 50,
+      "success": 1.0,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 29.755000000000003,
+      "peak_force_p95": 32.4895,
+      "cycle_s_mean": 13.7576
+    },
+    "ood/4mm_s/learned_ins": {
+      "n": 50,
+      "success": 0.96,
+      "seated": 1.0,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.04,
+      "peak_force_median": 24.915,
+      "peak_force_p95": 38.14549999999999,
+      "cycle_s_mean": 13.635999999999997
     },
     "ood/8mm_s/perfect": {
       "n": 50,
@@ -291,7 +423,7 @@
       "over_limit": 0.0,
       "peak_force_median": 23.685000000000002,
       "peak_force_p95": 27.5615,
-      "cycle_s_mean": 6.5927999999999995
+      "cycle_s_mean": 7.1896
     },
     "ood/8mm_s/physics": {
       "n": 50,
@@ -302,118 +434,220 @@
       "over_limit": 0.0,
       "peak_force_median": 31.854999999999997,
       "peak_force_p95": 34.0585,
-      "cycle_s_mean": 6.8316
+      "cycle_s_mean": 7.490399999999998
     },
     "ood/8mm_s/physics_id": {
+      "n": 50,
+      "success": 0.92,
+      "seated": 0.92,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 29.155,
+      "peak_force_p95": 32.7645,
+      "cycle_s_mean": 7.403199999999999
+    },
+    "ood/8mm_s/physics_seq": {
+      "n": 50,
+      "success": 0.92,
+      "seated": 0.92,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 30.61,
+      "peak_force_p95": 33.0615,
+      "cycle_s_mean": 7.4692
+    },
+    "ood/8mm_s/learned_ins": {
+      "n": 50,
+      "success": 0.82,
+      "seated": 0.9,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.08,
+      "peak_force_median": 27.15,
+      "peak_force_p95": 41.173,
+      "cycle_s_mean": 7.411599999999998
+    },
+    "ood/16mm_s/perfect": {
       "n": 50,
       "success": 0.9,
       "seated": 0.9,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
-      "peak_force_median": 29.155,
-      "peak_force_p95": 32.7645,
-      "cycle_s_mean": 6.7288
-    },
-    "ood/16mm_s/perfect": {
-      "n": 50,
-      "success": 0.86,
-      "seated": 0.86,
-      "false_pass": 0.0,
-      "false_fail": 0.0,
-      "over_limit": 0.0,
       "peak_force_median": 22.83,
-      "peak_force_p95": 27.0855,
-      "cycle_s_mean": 3.5307999999999997
+      "peak_force_p95": 27.2555,
+      "cycle_s_mean": 4.0332
     },
     "ood/16mm_s/physics": {
       "n": 50,
-      "success": 0.82,
-      "seated": 0.86,
+      "success": 0.86,
+      "seated": 0.9,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.04,
       "peak_force_median": 33.58,
       "peak_force_p95": 38.8115,
-      "cycle_s_mean": 3.5612
+      "cycle_s_mean": 4.112399999999999
     },
     "ood/16mm_s/physics_id": {
       "n": 50,
-      "success": 0.8,
-      "seated": 0.86,
+      "success": 0.86,
+      "seated": 0.92,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.06,
-      "peak_force_median": 32.97,
+      "peak_force_median": 33.09,
       "peak_force_p95": 39.79599999999999,
-      "cycle_s_mean": 3.5103999999999997
+      "cycle_s_mean": 4.050799999999999
+    },
+    "ood/16mm_s/physics_seq": {
+      "n": 50,
+      "success": 0.86,
+      "seated": 0.9,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.04,
+      "peak_force_median": 32.989999999999995,
+      "peak_force_p95": 38.8115,
+      "cycle_s_mean": 4.0207999999999995
+    },
+    "ood/16mm_s/learned_ins": {
+      "n": 50,
+      "success": 0.82,
+      "seated": 0.9,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.08,
+      "peak_force_median": 21.82,
+      "peak_force_p95": 43.143,
+      "cycle_s_mean": 4.1304
     },
     "ood/32mm_s/perfect": {
       "n": 50,
-      "success": 0.84,
-      "seated": 0.84,
+      "success": 0.9,
+      "seated": 0.9,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
-      "peak_force_median": 24.715,
+      "peak_force_median": 24.85,
       "peak_force_p95": 29.987,
-      "cycle_s_mean": 2.3867999999999996
+      "cycle_s_mean": 2.8731999999999998
     },
     "ood/32mm_s/physics": {
       "n": 50,
-      "success": 0.82,
-      "seated": 0.82,
+      "success": 0.86,
+      "seated": 0.86,
       "false_pass": 0.02,
       "false_fail": 0.0,
       "over_limit": 0.0,
       "peak_force_median": 25.075,
       "peak_force_p95": 32.7175,
-      "cycle_s_mean": 2.4084
+      "cycle_s_mean": 2.888
     },
     "ood/32mm_s/physics_id": {
       "n": 50,
-      "success": 0.86,
-      "seated": 0.86,
+      "success": 0.9,
+      "seated": 0.9,
       "false_pass": 0.0,
       "false_fail": 0.0,
       "over_limit": 0.0,
       "peak_force_median": 25.68,
       "peak_force_p95": 34.695499999999996,
-      "cycle_s_mean": 2.114
+      "cycle_s_mean": 2.5108
+    },
+    "ood/32mm_s/physics_seq": {
+      "n": 50,
+      "success": 0.9,
+      "seated": 0.9,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 25.52,
+      "peak_force_p95": 32.881,
+      "cycle_s_mean": 2.6384
+    },
+    "ood/32mm_s/learned_ins": {
+      "n": 50,
+      "success": 0.9,
+      "seated": 0.9,
+      "false_pass": 0.0,
+      "false_fail": 0.0,
+      "over_limit": 0.0,
+      "peak_force_median": 24.939999999999998,
+      "peak_force_p95": 30.924999999999997,
+      "cycle_s_mean": 3.0168
     }
   },
   "estimate_error_push_N": {
+    "ood/4mm_s/learned_ins": {
+      "rmse": 4.960065358107851,
+      "bias": 1.686729964937051
+    },
     "ood/4mm_s/physics": {
-      "rmse": 4.080205995514839,
-      "bias": -1.5234135601738024
+      "rmse": 4.154948845079946,
+      "bias": -1.6267228443219666
     },
     "ood/4mm_s/physics_id": {
-      "rmse": 3.642058045160853,
-      "bias": -1.9071508322806214
+      "rmse": 3.673888290910398,
+      "bias": -1.954286295618161
+    },
+    "ood/4mm_s/physics_seq": {
+      "rmse": 3.824454866826681,
+      "bias": -1.902163135901671
+    },
+    "ood/8mm_s/learned_ins": {
+      "rmse": 4.09438480790326,
+      "bias": 0.8317730402689368
     },
     "ood/8mm_s/physics": {
-      "rmse": 3.924921386665704,
-      "bias": -1.2641264011662963
+      "rmse": 4.205908342916286,
+      "bias": -1.5324233985032036
     },
     "ood/8mm_s/physics_id": {
-      "rmse": 4.30800032281995,
-      "bias": -3.262768132785207
+      "rmse": 4.347162445531601,
+      "bias": -3.2722401922071467
+    },
+    "ood/8mm_s/physics_seq": {
+      "rmse": 4.076060978220235,
+      "bias": -2.6453766677821338
+    },
+    "ood/16mm_s/learned_ins": {
+      "rmse": 3.44840664750893,
+      "bias": 0.48702762100289554
     },
     "ood/16mm_s/physics": {
-      "rmse": 3.499592790618574,
-      "bias": -0.7549269459257377
+      "rmse": 3.8285522128875997,
+      "bias": -1.0616261419269206
     },
     "ood/16mm_s/physics_id": {
-      "rmse": 5.017258900105081,
-      "bias": -4.201708264468766
+      "rmse": 4.992682044580746,
+      "bias": -4.143003693299131
+    },
+    "ood/16mm_s/physics_seq": {
+      "rmse": 4.1002276104804105,
+      "bias": -2.9593111389919957
+    },
+    "ood/32mm_s/learned_ins": {
+      "rmse": 3.0549598793828587,
+      "bias": 0.7340949224276867
     },
     "ood/32mm_s/physics": {
-      "rmse": 3.6326348806244675,
-      "bias": -0.5973280079182292
+      "rmse": 3.8953774361043707,
+      "bias": -0.8436822749203338
     },
     "ood/32mm_s/physics_id": {
-      "rmse": 5.3772652560731675,
-      "bias": -4.535187529702281
+      "rmse": 5.325932139286514,
+      "bias": -4.448152444469477
+    },
+    "ood/32mm_s/physics_seq": {
+      "rmse": 4.185100537650053,
+      "bias": -3.004144482847411
+    },
+    "train/4mm_s/learned_ins": {
+      "rmse": 2.647236042734757,
+      "bias": 0.7980778647411307
     },
     "train/4mm_s/physics": {
       "rmse": 2.491354385166039,
@@ -423,17 +657,33 @@
       "rmse": 2.524630192756732,
       "bias": -0.7069583503013144
     },
-    "train/8mm_s/learned": {
-      "rmse": 11.520800275354391,
-      "bias": -6.840147958894031
+    "train/4mm_s/physics_seq": {
+      "rmse": 2.512205694344468,
+      "bias": -0.7096434818098186
+    },
+    "train/8mm_s/learned_ins": {
+      "rmse": 2.2686842708112938,
+      "bias": 0.2699713287030572
+    },
+    "train/8mm_s/learned_table": {
+      "rmse": 11.92559595921396,
+      "bias": -7.209885701936156
     },
     "train/8mm_s/physics": {
-      "rmse": 2.4969743875162766,
-      "bias": -0.08884700103119346
+      "rmse": 2.5138453853119764,
+      "bias": -0.11671086580494079
     },
     "train/8mm_s/physics_id": {
-      "rmse": 2.7231005116299434,
-      "bias": -1.265914265579507
+      "rmse": 2.7289877904532904,
+      "bias": -1.2715786927539192
+    },
+    "train/8mm_s/physics_seq": {
+      "rmse": 2.702101431380456,
+      "bias": -1.2695690350226636
+    },
+    "train/16mm_s/learned_ins": {
+      "rmse": 1.935684464587315,
+      "bias": 0.12735535673181728
     },
     "train/16mm_s/physics": {
       "rmse": 2.3337457284362464,
@@ -443,13 +693,25 @@
       "rmse": 2.979873320120627,
       "bias": -1.845403005764956
     },
+    "train/16mm_s/physics_seq": {
+      "rmse": 2.9242488435026135,
+      "bias": -1.8198991026166214
+    },
+    "train/32mm_s/learned_ins": {
+      "rmse": 1.8183771127410462,
+      "bias": 0.006445772379008933
+    },
     "train/32mm_s/physics": {
-      "rmse": 2.3471607872551843,
-      "bias": 0.09086888899640955
+      "rmse": 2.344699751436823,
+      "bias": 0.08952696363716066
     },
     "train/32mm_s/physics_id": {
-      "rmse": 3.145290523281067,
-      "bias": -2.0819397534383195
+      "rmse": 3.1326830366312186,
+      "bias": -2.051736397906186
+    },
+    "train/32mm_s/physics_seq": {
+      "rmse": 3.023379749284324,
+      "bias": -1.9623035847899433
     }
   }
 }

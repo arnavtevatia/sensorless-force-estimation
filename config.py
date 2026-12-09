@@ -138,14 +138,18 @@ INSERTION = dict(
     ),
 )
 
+# Parallel simulation workers. Each needs about 0.8 GB of RAM; 4 fits an 8 GB laptop.
+JOBS = 4
+
 INSERTION_EVAL = dict(
     train_seeds=list(range(0, 50)),  # tune the baselines' free parameter here
     # held-out trials. (2000-2099 were the first held-out set; I used its
     # failures to redesign the recovery rule, so it was retired.)
     test_seeds=list(range(4000, 4100)),
     sweep_seeds=list(range(3000, 3050)),  # speed sweep
+    learn_seeds=list(range(5000, 5200)),  # insertion training data for the learned residual (insertion_train.py)
     overtravel_grid=[0.002, 0.004, 0.006, 0.008, 0.010, 0.012, 0.014],
     threshold_grid=[10.0, 15.0, 20.0, 25.0, 30.0, 35.0],
     speeds=[0.004, 0.008, 0.016, 0.032],
-    retries=3,
+    retries=6,  # tuned on dev seeds 6000-6299 (recovery_dev.py)
 )
